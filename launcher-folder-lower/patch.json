@@ -1,0 +1,9 @@
+{
+  "author": "jmpx448",
+  "name": "launcher-folder-lower",
+  "display_name": "App grid: folder lower down",
+  "version": "1.0.0",
+  "category": "homescreen",
+  "description": "Opens a small app folder about a third of the way down the screen instead of at the top, so its apps are easier to reach with one hand. A full folder stays where it was.",
+  "compatible": ["5.2.0.22"]
+}

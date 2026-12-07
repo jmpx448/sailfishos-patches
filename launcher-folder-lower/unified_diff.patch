@@ -1,0 +1,41 @@
+diff -Naur a/usr/share/lipstick-jolla-home-qt5/launcher/LauncherFolder.qml b/usr/share/lipstick-jolla-home-qt5/launcher/LauncherFolder.qml
+--- a/usr/share/lipstick-jolla-home-qt5/launcher/LauncherFolder.qml
++++ b/usr/share/lipstick-jolla-home-qt5/launcher/LauncherFolder.qml
+@@ -20,6 +20,18 @@
+     property Item iconSelector
+     property int visibleRowCount: launcherGrid.rows - 2
+ 
++    // Open a small folder lower down, so that its apps are easier to reach with one hand.
++    // A folder that fills the screen stays where it was. While renaming the folder or
++    // choosing its shape the folder goes back to the top, above the keyboard.
++    property real lowerFraction: 0.3
++    property int contentRows: Math.max(1, Math.min(visibleRowCount,
++                                  Math.ceil(model.itemCount / Math.max(1, launcherGrid.columns))))
++    property real topOffset: (titleEditor.activeFocus || selectIcon)
++                             ? 0
++                             : Math.max(0, Math.min(height * lowerFraction,
++                                                    (visibleRowCount - contentRows) * launcherGrid.cellHeight))
++    Behavior on topOffset { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
++
+     Connections {
+         target: Desktop.instance.switcher
+         onAppShowInProgressChanged: {
+@@ -116,6 +128,7 @@
+                                      ? Screen.topCutout.height : 0
+             property bool doubleHandle: Screen.topCutout.height > 0
+ 
++            y: launcherFolder.topOffset
+             width: parent.width
+             height: topPadding + launcherGrid.cellHeight - Theme.fontSizeExtraSmall/2
+             gradient: Gradient {
+@@ -251,8 +264,8 @@
+                 y: Theme.fontSizeExtraSmall/2
+                 topMargin: 0
+                 bottomMargin: 0
+-                height: visibleRowCount >= 2 ? cellHeight * visibleRowCount
+-                                             : Math.round(cellHeight * 1.5)
++                height: (visibleRowCount >= 2 ? cellHeight * visibleRowCount
++                                              : Math.round(cellHeight * 1.5)) - launcherFolder.topOffset
+                 cacheBuffer: height
+                 displayMarginBeginning: Theme.fontSizeExtraSmall/2
+                 displayMarginEnd: Theme.fontSizeExtraSmall/2
