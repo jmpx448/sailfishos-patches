@@ -1,0 +1,11 @@
+{
+    "widgets": [
+        {
+            "title": "Now playing",
+            "order": 0,
+            "path": "/usr/share/sfos-events-nowplaying/NowPlayingWidget.qml",
+            "default_enabled": true,
+            "available_path": "/usr/lib64/qt5/qml/Sailfish/Media/MprisPlayerControls.qml"
+        }
+    ]
+}

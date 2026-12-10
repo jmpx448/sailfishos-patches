@@ -15,6 +15,7 @@ VPN_AUTO_VERSION=1.0.0
 BT_SBC_XQ_VERSION=1.0.0
 BT_RECONNECT_VERSION=1.2.0
 BATTERY_HISTORY_VERSION=1.0.0
+EVENTS_NOWPLAYING_VERSION=1.0.1
 mkdir -p "$DIST"
 
 build() { # spec-file
@@ -379,6 +380,33 @@ fi
 /usr/share/patchmanager/patches/battery-history/unified_diff.patch
 EOF2
     ;;
+    events-nowplaying) cat <<EOF2
+Name:       sfos-events-nowplaying
+Version:    $EVENTS_NOWPLAYING_VERSION
+Release:    1
+Summary:    Now playing widget for the Events view
+License:    MIT
+URL:        https://github.com/jmpx448/sailfishos-patches
+BuildArch:  noarch
+
+%description
+Shows the song playing now in the Events view, with the same player
+controls as the lock screen. Hidden when nothing is playing. Turn it on or
+off in Settings > Events view. Not a patch: it adds an Events view widget
+file, so no system file is changed. Takes effect after the home screen
+restarts (or a reboot).
+
+%install
+S=%{src}/events-nowplaying/files
+install -D -m 644 \$S/NowPlayingWidget.qml %{buildroot}/usr/share/sfos-events-nowplaying/NowPlayingWidget.qml
+install -D -m 644 \$S/nowplaying.json %{buildroot}/usr/share/lipstick/eventswidgets/nowplaying.json
+
+%files
+%dir /usr/share/sfos-events-nowplaying
+/usr/share/sfos-events-nowplaying/NowPlayingWidget.qml
+/usr/share/lipstick/eventswidgets/nowplaying.json
+EOF2
+    ;;
     *) echo "unknown: $1" >&2; return 1 ;;
     esac
 }
@@ -389,7 +417,7 @@ if [ ${#ITEMS[@]} -eq 0 ]; then
         n=$(basename "$d")
         [ -f "$d/patch.json" ] && [ -f "$d/unified_diff.patch" ] && ITEMS+=("$n")
     done
-    ITEMS+=(tailscale-toggle dnd-schedule nfc-wifi vpn-auto bt-sbc-xq bt-reconnect battery-history)
+    ITEMS+=(tailscale-toggle dnd-schedule nfc-wifi vpn-auto bt-sbc-xq bt-reconnect battery-history events-nowplaying)
 fi
 SPECS=$(mktemp -d)
 trap 'rm -rf "$SPECS" "$DIST/build" "$DIST/buildroot"' EXIT
