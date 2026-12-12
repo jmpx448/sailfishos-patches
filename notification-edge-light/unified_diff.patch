@@ -1,0 +1,188 @@
+--- a/usr/share/lipstick-jolla-home-qt5/notifications/NotificationPreview.qml
++++ b/usr/share/lipstick-jolla-home-qt5/notifications/NotificationPreview.qml
+@@ -12,6 +12,7 @@
+ import com.jolla.lipstick 0.1
+ import org.nemomobile.lipstick 0.1
+ import Nemo.Thumbnailer 1.0
++import Nemo.Configuration 1.0
+ import org.nemomobile.devicelock 1.0
+ import "../systemwindow"
+ 
+@@ -170,6 +171,177 @@
+         onDisplayOff: notificationWindow.notificationExpired()
+     }
+ 
++    // Edge light (patch notification-edge-light): a glowing frame along the screen edges while a
++    // notification preview is shown, also on the lock screen when the notification wakes the
++    // display. Drawn first, so the banner and the pop-up stay on top of it. No touch handling.
++    // Effect: dconf /desktop/lipstick-jolla-home/edge_light_effect =
++    // "pulse" (default), "comet", "rainbow" or "rainbow-comet". The keys below are set on the
++    // Settings page (Settings > Edge light) and read at each notification.
++    ConfigurationValue {
++        id: edgeLightEffect
++        key: "/desktop/lipstick-jolla-home/edge_light_effect"
++        defaultValue: "pulse"
++    }
++    // Width of the bright line in millimetres, 0.5-2.0 (default 0.7); the glow is 1.5 times that.
++    ConfigurationValue {
++        id: edgeLightWidth
++        key: "/desktop/lipstick-jolla-home/edge_light_width"
++        defaultValue: 0.7
++    }
++    ConfigurationValue {
++        id: edgeLightEnabled
++        key: "/desktop/lipstick-jolla-home/edge_light_enabled"
++        defaultValue: true
++    }
++    // "" is the ambience's highlight colour, otherwise "#rrggbb". Not used by the rainbow effects.
++    ConfigurationValue {
++        id: edgeLightColor
++        key: "/desktop/lipstick-jolla-home/edge_light_color"
++        defaultValue: ""
++    }
++    // JSON lists of app names: the apps whose notifications have been shown (for the Settings
++    // page) and the ones without the edge light. New apps have it.
++    ConfigurationValue {
++        id: edgeLightSeenApps
++        key: "/desktop/lipstick-jolla-home/edge_light_seen_apps"
++        defaultValue: "[]"
++    }
++    ConfigurationValue {
++        id: edgeLightOffApps
++        key: "/desktop/lipstick-jolla-home/edge_light_off_apps"
++        defaultValue: "[]"
++    }
++
++    ShaderEffect {
++        id: edgeLight
++
++        readonly property bool previewShown: notificationWindow.state == "showPopup"
++                                             || notificationWindow.state == "showBanner"
++        readonly property string app: notificationWindow.appNameText
++        property bool shown
++
++        function _list(value) {
++            try {
++                var list = JSON.parse(value)
++                return Array.isArray(list) ? list : []
++            } catch (e) {
++                return []
++            }
++        }
++
++        // Decided once per preview, so the light stays while the banner fades out.
++        onPreviewShownChanged: {
++            if (!previewShown) {
++                shown = false
++                return
++            }
++            if (app.length > 0) {
++                var seen = _list(edgeLightSeenApps.value)
++                if (seen.indexOf(app) < 0) {
++                    seen.push(app)
++                    edgeLightSeenApps.value = JSON.stringify(seen)
++                }
++            }
++            shown = edgeLightEnabled.value !== false
++                    && _list(edgeLightOffApps.value).indexOf(app) < 0
++        }
++        readonly property real mode: edgeLightEffect.value == "comet" ? 1.0
++                                   : edgeLightEffect.value == "rainbow" ? 2.0
++                                   : edgeLightEffect.value == "rainbow-comet" ? 3.0 : 0.0
++        property real pulse: 1.0
++        property real phase: 0.0
++        property size size: Qt.size(width, height)
++        property real radius: notificationWindow._biggestCorner
++        // Theme.paddingSmall is about 0.7 mm on the screen.
++        readonly property real widthMm: Math.min(Math.max(Number(edgeLightWidth.value) || 0.7, 0.5), 2.0)
++        property real lineW: Math.max(1, Math.round(Theme.paddingSmall * widthMm / 0.7))
++        property real glowW: Math.round(lineW * 1.5)
++        // About ten centimetres of tail: a share of the whole frame.
++        property real tail: 0.22
++        property color color: /^#[0-9a-fA-F]{6}$/.test(String(edgeLightColor.value))
++                              ? edgeLightColor.value : Theme.highlightColor
++
++        anchors.fill: parent
++        opacity: shown ? 1.0 : 0.0
++        visible: opacity > 0.0
++        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
++
++        SequentialAnimation on pulse {
++            running: edgeLight.visible && edgeLight.mode != 1.0 && edgeLight.mode != 3.0
++            loops: Animation.Infinite
++            NumberAnimation { from: 1.0; to: 0.4; duration: 700; easing.type: Easing.InOutSine }
++            NumberAnimation { from: 0.4; to: 1.0; duration: 700; easing.type: Easing.InOutSine }
++        }
++        NumberAnimation on phase {
++            running: edgeLight.visible && edgeLight.mode != 0.0
++            loops: Animation.Infinite
++            from: 0.0; to: 1.0
++            duration: edgeLight.mode == 2.0 ? 4000 : 2500
++        }
++
++        fragmentShader: "
++            varying highp vec2 qt_TexCoord0;
++            uniform lowp float qt_Opacity;
++            uniform highp vec2 size;
++            uniform highp float radius;
++            uniform highp float lineW;
++            uniform highp float glowW;
++            uniform highp float phase;
++            uniform highp float tail;
++            uniform highp float mode;
++            uniform lowp float pulse;
++            uniform lowp vec4 color;
++
++            highp vec3 hue(highp float h) {
++                return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
++            }
++
++            void main() {
++                highp vec2 p = qt_TexCoord0 * size;
++                highp vec2 c = size * 0.5;
++                highp vec2 q = abs(p - c) - (c - vec2(radius));
++                highp float inset = radius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
++                if (inset > lineW + glowW) {
++                    gl_FragColor = vec4(0.0);
++                    return;
++                }
++                highp float line = 1.0 - smoothstep(lineW * 0.6, lineW, inset);
++                highp float glow = (1.0 - smoothstep(0.0, lineW + glowW, inset)) * 0.4;
++                highp float shape = max(line, glow) * step(0.0, inset);
++
++                // Place along the frame, clockwise from the top left corner, 0..1.
++                highp float w = size.x;
++                highp float h = size.y;
++                highp float dt = p.y;
++                highp float dr = w - p.x;
++                highp float db = h - p.y;
++                highp float dl = p.x;
++                highp float s;
++                if (dt <= dr && dt <= db && dt <= dl) s = p.x;
++                else if (dr <= db && dr <= dl) s = w + p.y;
++                else if (db <= dl) s = w + h + (w - p.x);
++                else s = 2.0 * w + h + (h - p.y);
++                highp float t = s / (2.0 * (w + h));
++
++                highp vec3 rgb = color.rgb;
++                highp float k = pulse;
++                if (mode > 0.5 && mode < 1.5 || mode > 2.5) {
++                    // Comet: the head at phase, the tail fading behind it.
++                    highp float behind = fract(phase - t);
++                    k = 1.0 - smoothstep(0.0, tail, behind);
++                    k = k * k;
++                    highp float head = 1.0 - smoothstep(0.0, 0.006, min(behind, 1.0 - behind));
++                    k = max(k, head);
++                    if (mode > 2.5) rgb = hue(fract(behind / tail * 0.8 + phase));
++                } else if (mode > 1.5) {
++                    rgb = hue(fract(t - phase));
++                }
++                highp float a = shape * k * qt_Opacity;
++                gl_FragColor = vec4(rgb * a, a);
++            }
++        "
++    }
++
+     Private.SwipeItem {
+         id: popupArea
+ 

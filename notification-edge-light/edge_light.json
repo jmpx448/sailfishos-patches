@@ -1,0 +1,16 @@
+{
+    "translation_catalog": "sfos-edge-light",
+    "entries": [
+        {
+            "path": "system_settings/look_and_feel/edge_light",
+            "title": "Edge light",
+            "translation_id": "sfos_edge_light-title",
+            "type": "page",
+            "icon": "image://theme/icon-m-notifications",
+            "order": 252,
+            "params": {
+                "source": "/usr/share/jolla-settings/pages/edge_light/EdgeLightPage.qml"
+            }
+        }
+    ]
+}

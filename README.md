@@ -30,6 +30,7 @@ Written for and tested on a Jolla phone with Sailfish OS 5.2.0.22.
 | [Events view: now playing](events-nowplaying/) | Shows the song playing now at the top of the Events view, with the same controls as the lock screen; hidden when nothing plays. An Events view widget, not a patch: no system file is changed. Turn it on or off in Settings > Events view. |
 | [Reconnect Bluetooth headsets](bt-reconnect/) | Lets paired headsets reconnect by themselves when they are switched on (Sailfish OS 5.2 turns the adapter's Connectable off at every Bluetooth power-on), and connects them when Bluetooth is turned on, like Android. Installed with its own `install.sh`. |
 | [Wi-Fi from an NFC tag or QR code](nfc-wifi/) | Touching an NFC tag with a Wi-Fi network, or reading a Wi-Fi QR code with the Camera, asks whether to connect and adds the network. The Camera's QR page hides the password. Handler in the home screen plus a small Patchmanager patch; installed with its own `install.sh`. |
+| [Notifications: edge light](notification-edge-light/) | The screen edges light up while a notification is shown, also on the lock screen when a message wakes the display. Pulse, comet, rainbow or rainbow comet effect; colour, width and apps chosen on a Settings page. A Patchmanager patch plus a Settings page installed with its own `install.sh`. |
 
 ## Installing
 
