@@ -33,8 +33,12 @@ Threesea, for example, updates a chat's notification quietly when the next messa
 
 ## Installing
 
-Install the patch (see the main README), enable it in Settings → Patchmanager and let Patchmanager
-restart the home screen. Then as root (`devel-su`), in a directory with these files:
+The RPM `sfos-edge-light` on the Releases page has the patch and the Settings page. After
+installing it, enable "Notifications: edge light" in Settings → Patchmanager and let Patchmanager
+restart the home screen.
+
+By hand: install the patch (see the main README), enable it the same way, then as root
+(`devel-su`), in a directory with these files:
 
 ```sh
 sh install.sh

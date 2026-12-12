@@ -16,6 +16,7 @@ BT_SBC_XQ_VERSION=1.0.0
 BT_RECONNECT_VERSION=1.2.0
 BATTERY_HISTORY_VERSION=1.0.0
 EVENTS_NOWPLAYING_VERSION=1.0.1
+EDGE_LIGHT_VERSION=1.0.0
 mkdir -p "$DIST"
 
 build() { # spec-file
@@ -407,22 +408,66 @@ install -D -m 644 \$S/nowplaying.json %{buildroot}/usr/share/lipstick/eventswidg
 /usr/share/lipstick/eventswidgets/nowplaying.json
 EOF2
     ;;
+    notification-edge-light) cat <<EOF2
+Name:       sfos-edge-light
+Version:    $EDGE_LIGHT_VERSION
+Release:    1
+Summary:    Notifications: the screen edges light up, with a Settings page
+License:    MIT
+URL:        https://github.com/jmpx448/sailfishos-patches
+BuildArch:  noarch
+Requires:   patchmanager
+
+%description
+The included Patchmanager patch "Notifications: edge light" lights up the
+screen edges while a notification is shown, also on the lock screen when a
+message wakes the display: pulse, comet, rainbow or rainbow comet. A page in
+Settings > Look and feel > Edge light chooses the effect, colour, width and
+the apps. Enable the patch in Settings > Patchmanager after installing.
+
+%install
+S=%{src}/notification-edge-light
+install -D -m 644 \$S/patch.json %{buildroot}/usr/share/patchmanager/patches/notification-edge-light/patch.json
+install -D -m 644 \$S/unified_diff.patch %{buildroot}/usr/share/patchmanager/patches/notification-edge-light/unified_diff.patch
+install -D -m 644 \$S/edge_light.json %{buildroot}/usr/share/jolla-settings/entries/edge_light.json
+install -D -m 644 \$S/EdgeLightPage.qml %{buildroot}/usr/share/jolla-settings/pages/edge_light/EdgeLightPage.qml
+install -D -m 644 \$S/translations/sfos-edge-light-fi.qm %{buildroot}/usr/share/translations/sfos-edge-light-fi.qm
+install -D -m 644 \$S/translations/sfos-edge-light_eng_en.qm %{buildroot}/usr/share/translations/sfos-edge-light_eng_en.qm
+
+%preun
+if [ "\$1" -eq 0 ] && [ -x /usr/sbin/patchmanager ]; then
+    /usr/sbin/patchmanager -u notification-edge-light || true
+fi
+
+%files
+%dir /usr/share/patchmanager/patches/notification-edge-light
+/usr/share/patchmanager/patches/notification-edge-light/patch.json
+/usr/share/patchmanager/patches/notification-edge-light/unified_diff.patch
+/usr/share/jolla-settings/entries/edge_light.json
+%dir /usr/share/jolla-settings/pages/edge_light
+/usr/share/jolla-settings/pages/edge_light/EdgeLightPage.qml
+/usr/share/translations/sfos-edge-light-fi.qm
+/usr/share/translations/sfos-edge-light_eng_en.qm
+EOF2
+    ;;
     *) echo "unknown: $1" >&2; return 1 ;;
     esac
 }
 
+# Tools: their own spec in tool_spec, also when the directory holds a patch.json.
+TOOLS=(tailscale-toggle dnd-schedule nfc-wifi vpn-auto bt-sbc-xq bt-reconnect battery-history events-nowplaying notification-edge-light)
 ITEMS=("$@")
 if [ ${#ITEMS[@]} -eq 0 ]; then
     for d in "$ROOT"/*/; do
         n=$(basename "$d")
-        [ -f "$d/patch.json" ] && [ -f "$d/unified_diff.patch" ] && ITEMS+=("$n")
+        [ -f "$d/patch.json" ] && [ -f "$d/unified_diff.patch" ] && [[ " ${TOOLS[*]} " != *" $n "* ]] && ITEMS+=("$n")
     done
-    ITEMS+=(tailscale-toggle dnd-schedule nfc-wifi vpn-auto bt-sbc-xq bt-reconnect battery-history events-nowplaying)
+    ITEMS+=("${TOOLS[@]}")
 fi
 SPECS=$(mktemp -d)
 trap 'rm -rf "$SPECS" "$DIST/build" "$DIST/buildroot"' EXIT
 for n in "${ITEMS[@]}"; do
-    if [ -f "$ROOT/$n/patch.json" ]; then patch_spec "$n" > "$SPECS/$n.spec"
+    if [ -f "$ROOT/$n/patch.json" ] && [[ " ${TOOLS[*]} " != *" $n "* ]]; then patch_spec "$n" > "$SPECS/$n.spec"
     else tool_spec "$n" > "$SPECS/$n.spec"; fi
     build "$SPECS/$n.spec"
 done
