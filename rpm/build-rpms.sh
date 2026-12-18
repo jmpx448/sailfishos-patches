@@ -17,6 +17,12 @@ BT_RECONNECT_VERSION=1.2.0
 BATTERY_HISTORY_VERSION=1.0.0
 EVENTS_NOWPLAYING_VERSION=1.0.1
 EDGE_LIGHT_VERSION=1.0.0
+# Release: raise it when a package changes but its version does not, for example when
+# only the compatible Sailfish OS versions in patch.json change. Back to 1 with a new version.
+PATCH_RELEASE=2
+NFC_WIFI_RELEASE=2
+BATTERY_HISTORY_RELEASE=2
+EDGE_LIGHT_RELEASE=2
 mkdir -p "$DIST"
 
 build() { # spec-file
@@ -30,13 +36,13 @@ build() { # spec-file
 patch_spec() { # name
     local d="$ROOT/$1" j
     j="$d/patch.json"
-    python3 -I - "$j" <<'PY'
+    python3 -I - "$j" "$PATCH_RELEASE" <<'PY'
 import json, sys, textwrap
 p = json.load(open(sys.argv[1]))
 desc = "\n".join(textwrap.wrap(p["description"], 76))
 print(f"""Name:       sfos-patch-{p['name']}
 Version:    {p['version']}
-Release:    1
+Release:    {sys.argv[2]}
 Summary:    Patchmanager patch: {p['display_name']}
 License:    MIT
 URL:        https://github.com/jmpx448/sailfishos-patches
@@ -236,7 +242,7 @@ EOF2
     nfc-wifi) cat <<EOF2
 Name:       sfos-nfc-wifi
 Version:    $NFC_WIFI_VERSION
-Release:    1
+Release:    $NFC_WIFI_RELEASE
 Summary:    Join a Wi-Fi network from an NFC tag or QR code, after asking
 License:    MIT
 URL:        https://github.com/jmpx448/sailfishos-patches
@@ -339,7 +345,7 @@ EOF2
     battery-history) cat <<EOF2
 Name:       sfos-battery-history
 Version:    $BATTERY_HISTORY_VERSION
-Release:    1
+Release:    $BATTERY_HISTORY_RELEASE
 Summary:    Battery use since unplugged, as a curve on the Battery page
 License:    MIT
 URL:        https://github.com/jmpx448/sailfishos-patches
@@ -411,7 +417,7 @@ EOF2
     notification-edge-light) cat <<EOF2
 Name:       sfos-edge-light
 Version:    $EDGE_LIGHT_VERSION
-Release:    1
+Release:    $EDGE_LIGHT_RELEASE
 Summary:    Notifications: the screen edges light up, with a Settings page
 License:    MIT
 URL:        https://github.com/jmpx448/sailfishos-patches

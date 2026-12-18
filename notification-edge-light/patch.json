@@ -5,5 +5,5 @@
   "version": "1.0.0",
   "category": "homescreen",
   "description": "The screen edges light up while a notification preview is shown, also on the lock screen when the notification wakes the display. Effect, colour, width and apps in Settings > Edge light (installed with install.sh).",
-  "compatible": ["5.2.0.22"]
+  "compatible": ["5.2.0.22", "5.2.0.23"]
 }

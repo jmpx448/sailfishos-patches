@@ -5,5 +5,5 @@
   "version": "1.0.2",
   "category": "homescreen",
   "description": "Adds a round A button next to the top menu brightness slider to toggle adaptive brightness.",
-  "compatible": ["5.2.0.22"]
+  "compatible": ["5.2.0.22", "5.2.0.23"]
 }

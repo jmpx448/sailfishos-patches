@@ -6,6 +6,7 @@
   "category": "homescreen",
   "description": "Touching an NFC tag with a Wi-Fi network, or reading a Wi-Fi QR code with the Camera, asks whether to connect and adds the network. Loads the sfos-nfc-wifi handler in the home screen and adds a Connect to Wi-Fi button to the Camera's QR code page, which hides the password. Needs the sfos-nfc-wifi package.",
   "compatible": [
-    "5.2.0.22"
+    "5.2.0.22",
+    "5.2.0.23"
   ]
 }
